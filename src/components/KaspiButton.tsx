@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, ShieldCheck, Timer } from 'lucide-react';
 import { KASPI_URL } from '../data/content';
@@ -5,6 +6,39 @@ import { KASPI_URL } from '../data/content';
 declare global {
   interface Window {
     fbq?: (...args: unknown[]) => void;
+  }
+}
+
+const FBCLID_STORAGE_KEY = 'tm8_fbclid';
+
+function getFbclid(): string | null {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('fbclid');
+    if (fromUrl) {
+      window.sessionStorage.setItem(FBCLID_STORAGE_KEY, fromUrl);
+      return fromUrl;
+    }
+    return window.sessionStorage.getItem(FBCLID_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function buildTargetUrl(baseUrl: string, fbclid: string | null): string {
+  if (!fbclid || typeof window === 'undefined') return baseUrl;
+
+  try {
+    const url = new URL(baseUrl, window.location.origin);
+    if (!url.searchParams.get('fbclid')) {
+      url.searchParams.set('fbclid', fbclid);
+    }
+    return url.toString();
+  } catch {
+    const separator = baseUrl.includes('?') ? '&' : '?';
+    return `${baseUrl}${separator}fbclid=${encodeURIComponent(fbclid)}`;
   }
 }
 
@@ -90,6 +124,13 @@ export function KaspiButton({
   pulse = false,
   className = '',
 }: KaspiButtonProps) {
+  const [targetHref, setTargetHref] = useState<string>(KASPI_URL);
+
+  useEffect(() => {
+    const fbclid = getFbclid();
+    setTargetHref(buildTargetUrl(KASPI_URL, fbclid));
+  }, []);
+
   const sizeClasses = {
     sm: 'pl-2 pr-2 py-1.5 text-xs min-h-[40px] gap-2',
     md: 'pl-2.5 pr-2.5 py-2 text-sm min-h-[48px] gap-3',
@@ -108,7 +149,7 @@ export function KaspiButton({
 
   const buttonElement = (
     <motion.a
-      href={KASPI_URL}
+      href={targetHref}
       target="_blank"
       rel="noopener noreferrer"
       onClick={trackKaspiClick}

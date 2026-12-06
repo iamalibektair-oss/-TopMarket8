@@ -8,10 +8,12 @@ import {
   ChevronDown,
   ClipboardList,
   Clock,
+  CreditCard,
   Crosshair,
   Droplets,
   Feather,
   Flame,
+  Globe,
   HeartHandshake,
   HeartPulse,
   HelpCircle,
@@ -25,6 +27,7 @@ import {
   Sprout,
   Star,
   TrendingDown,
+  Truck,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -33,17 +36,18 @@ import {
   CONTENT,
   INSTAGRAM_URL,
   KASPI_URL,
-  Locale,
   PRODUCT_IMAGES,
 } from './data/content';
 import { useCountdown } from './hooks/useCountdown';
+import { useLocale } from './hooks/useLocale';
+import { trackInitiateCheckout } from './utils/tracking';
 import { KaspiButton, KaspiPlaque } from './components/KaspiButton';
 import { CountdownBanner } from './components/CountdownBanner';
 import { StickyKaspiBar } from './components/StickyKaspiBar';
 import { ClinicalImage } from './components/ClinicalImage';
 
 function renderAudienceIcon(name: AudienceCard['iconName']) {
-  const iconClass = 'h-5 w-5 text-[#1F4E3D] shrink-0';
+  const iconClass = 'h-5 w-5 text-[#1B6B50] shrink-0';
   switch (name) {
     case 'hairline':
       return <UserCheck className={iconClass} aria-hidden="true" />;
@@ -59,7 +63,7 @@ function renderAudienceIcon(name: AudienceCard['iconName']) {
 }
 
 function renderComfortIcon(name: ComfortFeature['iconName']) {
-  const iconClass = 'h-5 w-5 text-[#1F4E3D] shrink-0';
+  const iconClass = 'h-5 w-5 text-[#1B6B50] shrink-0';
   switch (name) {
     case 'droplets':
       return <Droplets className={iconClass} aria-hidden="true" />;
@@ -73,7 +77,7 @@ function renderComfortIcon(name: ComfortFeature['iconName']) {
 }
 
 export default function App() {
-  const [locale, setLocale] = useState<Locale>('ru');
+  const { locale, setLocale } = useLocale();
   const [activeGalleryIdx, setActiveGalleryIdx] = useState<number>(0);
   const [rollerPhotoMode, setRollerPhotoMode] = useState<'box' | 'white'>('box');
   const [openFaqId, setOpenFaqId] = useState<string>('faq-1');
@@ -83,87 +87,95 @@ export default function App() {
   const activeGalleryItem = t.hero.gallery[activeGalleryIdx] ?? t.hero.gallery[0];
 
   useEffect(() => {
-    document.documentElement.lang = locale === 'kk' ? 'kk' : 'ru';
-  }, [locale]);
+    document.title = t.metaTitle;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', t.metaDescription);
+    }
+  }, [t.metaTitle, t.metaDescription]);
 
   const bulletIcons = [Leaf, Snowflake, Droplets, Sprout];
+  const trustIcons = [CreditCard, Truck, BadgeCheck];
   const statIcons = [TrendingDown, Sprout, Layers, Clock];
   const stepIcons = [Droplets, RotateCw, CheckCircle2];
   const extractIcons = [Sprout, Leaf, Flame, HeartHandshake];
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F8F9FA] text-[#1C242B]">
-        {/* Top Bar — 3 clean zones */}
-        <header className="border-b border-[#E4E8EC] bg-[#FDFCFB]">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 md:gap-8">
+      <div className="min-h-screen bg-[#FAF9F6] text-[#181D1B]">
+        {/* Sticky Top Bar — 3 clean zones */}
+        <header className="sticky top-0 z-50 border-b border-[#E5E7E3] bg-[#FFFFFF]/92 backdrop-blur-md">
+          <div className="max-w-[1200px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
             {/* Zone 1: Store Wordmark */}
             <a
               href="#top"
-              className="text-lg sm:text-xl font-extrabold tracking-[-0.03em] text-[#1C242B] whitespace-nowrap shrink-0"
+              className="text-base sm:text-xl font-extrabold tracking-[-0.03em] text-[#181D1B] whitespace-nowrap shrink-0"
             >
               {t.storeName}
             </a>
 
             {/* Zone 2: 4 concise single-line nav links */}
             <nav
-              aria-label="Primary"
-              className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4A5560]"
+              aria-label={t.nav.ariaLabel}
+              className="hidden md:flex items-center gap-6 text-sm font-medium text-[#46504C]"
             >
               <a
                 href="#results"
-                className="hover:text-[#1C242B] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#181D1B] transition-colors whitespace-nowrap shrink-0"
               >
                 {t.nav.results}
               </a>
               <a
                 href="#specs"
-                className="hover:text-[#1C242B] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#181D1B] transition-colors whitespace-nowrap shrink-0"
               >
                 {t.nav.specs}
               </a>
               <a
                 href="#reviews"
-                className="hover:text-[#1C242B] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#181D1B] transition-colors whitespace-nowrap shrink-0"
               >
                 {t.nav.reviews}
               </a>
               <a
                 href="#faq"
-                className="hover:text-[#1C242B] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#181D1B] transition-colors whitespace-nowrap shrink-0"
               >
                 {t.nav.faq}
               </a>
             </nav>
 
-            {/* Zone 3: Language Switcher + Kaspi CTA */}
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            {/* Zone 3: Prominent Capsule Language Switcher + Kaspi CTA */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <div
                 role="group"
-                aria-label="Выбор языка / Тілді таңдау"
-                className="inline-flex items-center rounded-lg bg-[#EFF2F4] p-0.5 border border-[#DCE2E7]"
+                aria-label={t.langSwitcherAria}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE2DD] bg-[#F2F4F1] pl-2.5 sm:pl-3 pr-1 py-1 shadow-xs"
               >
+                <Globe className="h-4 w-4 text-[#181D1B] shrink-0" aria-hidden="true" />
                 <button
                   type="button"
-                  onClick={() => setLocale('ru')}
-                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    locale === 'ru'
-                      ? 'bg-white text-[#1C242B] shadow-xs'
-                      : 'text-[#55616D] hover:text-[#1C242B]'
-                  }`}
-                >
-                  РУС
-                </button>
-                <button
-                  type="button"
+                  aria-pressed={locale === 'kk'}
                   onClick={() => setLocale('kk')}
-                  className={`px-2.5 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[34px] px-3 sm:px-3.5 py-1 text-xs sm:text-[13px] font-bold tracking-[0.02em] rounded-full border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     locale === 'kk'
-                      ? 'bg-white text-[#1C242B] shadow-xs'
-                      : 'text-[#55616D] hover:text-[#1C242B]'
+                      ? 'bg-[#1F2421] text-[#FAF9F6] border-[#1F2421] shadow-xs'
+                      : 'bg-white text-[#181D1B] border-[#C5CCC7] hover:border-[#1F2421]/60 hover:bg-[#FAF9F6]'
                   }`}
                 >
                   ҚАЗ
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={locale === 'ru'}
+                  onClick={() => setLocale('ru')}
+                  className={`min-h-[34px] px-3 sm:px-3.5 py-1 text-xs sm:text-[13px] font-bold tracking-[0.02em] rounded-full border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    locale === 'ru'
+                      ? 'bg-[#1F2421] text-[#FAF9F6] border-[#1F2421] shadow-xs'
+                      : 'bg-white text-[#181D1B] border-[#C5CCC7] hover:border-[#1F2421]/60 hover:bg-[#FAF9F6]'
+                  }`}
+                >
+                  РУС
                 </button>
               </div>
 
@@ -175,44 +187,163 @@ export default function App() {
         </header>
 
         <main id="top">
-          {/* 1. Hero Section */}
-          <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-              {/* Hero Copy Column */}
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                className="lg:col-span-7 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-4">
-                  <h1 className="text-[clamp(2rem,3.6vw,3.2rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[#1C242B]">
-                    {t.hero.headline}
+          {/* 1. Hero Section — Clean Milk-Ivory Canvas + High-Contrast Typography */}
+          <section className="bg-[#FAF9F6]">
+            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-4 pb-10 sm:pt-12 sm:pb-16">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-x-10 lg:gap-y-5 items-start">
+                {/* Row 1 Left: High-Contrast Headline + Botanical Accent */}
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                  className="order-1 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-1 space-y-2.5 sm:space-y-4"
+                >
+                  <h1 className="text-[1.45rem] sm:text-[clamp(2rem,3.6vw,3.1rem)] font-bold leading-[1.15] sm:leading-[1.12] tracking-[-0.025em] text-[#181D1B]">
+                    {t.hero.headlinePrefix}
+                    <span className="text-[#1B6B50]">{t.hero.headlineAccent}</span>
+                    {t.hero.headlineSuffix}
                   </h1>
 
-                  <p className="text-base sm:text-lg leading-relaxed text-[#45515C] max-w-2xl">
+                  <p className="text-[13px] sm:text-lg leading-snug sm:leading-relaxed text-[#424B47] max-w-2xl">
                     {t.hero.subheadline}
                   </p>
+                </motion.div>
 
-                  <ul className="pt-2 space-y-2.5">
-                    {t.hero.bullets.map((bullet, idx) => {
-                      const BulletIcon = bulletIcons[idx] ?? CheckCircle2;
-                      return (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-3 text-sm sm:text-[15px] leading-snug text-[#1C242B]"
+                {/* Right Column (Mobile Order 2): Warm Sand-to-Sage Product Showcase */}
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  className="order-2 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 flex w-full"
+                >
+                  <div className="w-full rounded-2xl overflow-hidden border border-[#D8E0DA] bg-white shadow-sm flex flex-col">
+                    <div className="relative h-[205px] sm:h-[360px] lg:min-h-[390px] bg-gradient-to-br from-[#F3EFE6] via-[#EFEFEA] to-[#E7EFEA] overflow-hidden flex items-center justify-center p-3 sm:p-4">
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={activeGalleryItem.id}
+                          initial={{ opacity: 0, scale: 0.97 }}
+                          animate={{
+                            opacity: 1,
+                            scale: 1,
+                            y: activeGalleryIdx === 0 ? [0, -8, 0] : 0,
+                          }}
+                          exit={{ opacity: 0 }}
+                          transition={
+                            activeGalleryIdx === 0
+                              ? {
+                                  opacity: { duration: 0.25 },
+                                  scale: { duration: 0.3 },
+                                  y: {
+                                    duration: 3.8,
+                                    repeat: Infinity,
+                                    ease: 'easeInOut',
+                                  },
+                                }
+                              : { duration: 0.25 }
+                          }
+                          className="w-full h-full flex items-center justify-center"
                         >
-                          <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#E6F2F8] text-[#1F4E3D] shrink-0">
-                            <BulletIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-                          <span className="pt-0.5">{bullet}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+                          <ClinicalImage
+                            src={activeGalleryItem.image}
+                            alt={activeGalleryItem.caption}
+                            fallbackTitle={t.storeName}
+                            priority
+                            className="w-full h-full max-h-[178px] sm:max-h-[340px] object-contain rounded-xl drop-shadow-[0_14px_24px_rgba(24,29,27,0.14)]"
+                          />
+                        </motion.div>
+                      </AnimatePresence>
 
-                <div className="space-y-4 pt-2">
+                      {/* 3 Short Characteristic Callouts in Emerald-Sage Palette */}
+                      {t.hero.shortSpecs[0] && (
+                        <motion.div
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: 0.4, delay: 0.2 }}
+                          className="absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 rounded-xl border border-[#CFE0D7] bg-[#EAF3EF]/95 backdrop-blur-xs px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-xs"
+                        >
+                          <div className="font-mono-tabular text-xs sm:text-sm font-bold text-[#1B6B50] leading-tight">
+                            {t.hero.shortSpecs[0].value}
+                          </div>
+                          <div className="text-[10px] sm:text-[11px] font-medium text-[#2F4A3F]">
+                            {t.hero.shortSpecs[0].label}
+                          </div>
+                        </motion.div>
+                      )}
+
+                      {t.hero.shortSpecs[1] && (
+                        <motion.div
+                          initial={{ opacity: 0, x: 10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: 0.4, delay: 0.28 }}
+                          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 rounded-xl border border-[#CFE0D7] bg-[#EAF3EF]/95 backdrop-blur-xs px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-xs text-right"
+                        >
+                          <div className="font-mono-tabular text-xs sm:text-sm font-bold text-[#1B6B50] leading-tight">
+                            {t.hero.shortSpecs[1].value}
+                          </div>
+                          <div className="text-[10px] sm:text-[11px] font-medium text-[#2F4A3F]">
+                            {t.hero.shortSpecs[1].label}
+                          </div>
+                        </motion.div>
+                      )}
+
+                      {t.hero.shortSpecs[2] && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.4, delay: 0.36 }}
+                          className="hidden sm:block absolute bottom-3.5 right-3.5 rounded-xl border border-[#CFE0D7] bg-[#EAF3EF]/95 backdrop-blur-xs px-3 py-2 shadow-xs text-right"
+                        >
+                          <div className="font-mono-tabular text-xs font-bold text-[#1B6B50] leading-tight">
+                            {t.hero.shortSpecs[2].value}
+                          </div>
+                          <div className="text-[11px] font-medium text-[#2F4A3F]">
+                            {t.hero.shortSpecs[2].label}
+                          </div>
+                        </motion.div>
+                      )}
+                    </div>
+
+                    {/* Thumbnail Photo Switcher */}
+                    <div className="p-2 sm:p-3 bg-[#FAF9F6] border-t border-[#E5E8E4] grid grid-cols-4 gap-1.5 sm:gap-2">
+                      {t.hero.gallery.map((item, idx) => {
+                        const isActive = idx === activeGalleryIdx;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setActiveGalleryIdx(idx)}
+                            className={`rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
+                              isActive
+                                ? 'border-[#1B6B50] ring-1 ring-[#1B6B50] bg-white'
+                                : 'border-[#DCE2DD] bg-white/90 opacity-85 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="aspect-[5/4] sm:aspect-square w-full bg-[#F3EFE6]/50 overflow-hidden">
+                              <ClinicalImage
+                                src={item.image}
+                                alt={item.label}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <span className="hidden sm:block px-1.5 py-1 text-[10px] font-semibold text-[#181D1B] truncate">
+                              {item.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="hidden sm:block px-5 py-3.5 border-t border-[#E5E8E4] bg-white space-y-1">
+                      <p className="font-mono-tabular text-xs sm:text-sm font-semibold text-[#1B6B50]">
+                        {t.hero.productSpecs}
+                      </p>
+                      <p className="text-xs text-[#46504C]">{activeGalleryItem.caption}</p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                {/* Row 3 Left (Mobile Order 3): CTA + Trust Triggers + Timer */}
+                <div className="order-3 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 flex flex-col-reverse lg:flex-col gap-3.5 sm:gap-4">
                   <CountdownBanner
                     formatted={formatted}
                     isExpired={isExpired}
@@ -222,166 +353,78 @@ export default function App() {
                     variant="hero"
                   />
 
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
-                    <KaspiButton label={t.cta.buyKaspi} size="xl" pulse />
-                    <div className="flex items-center gap-2 text-xs sm:text-sm text-[#4A5560]">
-                      <BadgeCheck className="h-4 w-4 text-[#3B6E5C] shrink-0" aria-hidden="true" />
-                      <span>{t.cta.kaspiSubtitle}</span>
+                  <div className="space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <KaspiButton label={t.cta.buyKaspi} size="xl" fullWidth pulse className="sm:w-auto" />
+                      <div className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-[#424B47]">
+                        <BadgeCheck className="h-4 w-4 text-[#1B6B50] shrink-0" aria-hidden="true" />
+                        <span>{t.cta.kaspiSubtitle}</span>
+                      </div>
+                    </div>
+
+                    {/* 3 Short Trust Triggers */}
+                    <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-2 pt-0.5">
+                      {t.hero.trustTriggers.map((trigger, idx) => {
+                        const TrustIcon = trustIcons[idx] ?? BadgeCheck;
+                        const isKaspiTrigger = trigger.toLowerCase().includes('kaspi');
+                        return (
+                          <div
+                            key={trigger}
+                            className="flex items-center gap-2 rounded-lg border border-[#DCE2DD] bg-white px-2.5 py-2 text-[11px] sm:text-xs font-semibold text-[#181D1B] shadow-2xs"
+                          >
+                            <span
+                              className={`inline-flex h-5 w-5 items-center justify-center rounded-md shrink-0 ${
+                                isKaspiTrigger
+                                  ? 'bg-[#FFF0EE] text-[#F14635]'
+                                  : 'bg-[#EAF3EF] text-[#1B6B50]'
+                              }`}
+                            >
+                              <TrustIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                            <span className="leading-tight">{trigger}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
-              </motion.div>
 
-              {/* Hero Interactive Floating Product Showcase + Short Specs */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="lg:col-span-5 flex"
-              >
-                <div className="w-full rounded-2xl overflow-hidden border border-[#DCE2E7] bg-[#FDFCFB] flex flex-col">
-                  <div className="relative flex-1 min-h-[340px] sm:min-h-[410px] bg-gradient-to-b from-[#EFF4F7] via-[#F8FAFB] to-[#E6F2F8]/60 overflow-hidden flex items-center justify-center p-4">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={activeGalleryItem.id}
-                        initial={{ opacity: 0, scale: 0.97 }}
-                        animate={{
-                          opacity: 1,
-                          scale: 1,
-                          y: activeGalleryIdx === 0 ? [0, -8, 0] : 0,
-                        }}
-                        exit={{ opacity: 0 }}
-                        transition={
-                          activeGalleryIdx === 0
-                            ? {
-                                opacity: { duration: 0.25 },
-                                scale: { duration: 0.3 },
-                                y: {
-                                  duration: 3.8,
-                                  repeat: Infinity,
-                                  ease: 'easeInOut',
-                                },
-                              }
-                            : { duration: 0.25 }
-                        }
-                        className="w-full h-full flex items-center justify-center"
+                {/* Row 2 Left (Mobile Order 4): 4 Benefits List */}
+                <ul className="order-4 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-2 space-y-2.5 pt-1 lg:pt-0">
+                  {t.hero.bullets.map((bullet, idx) => {
+                    const BulletIcon = bulletIcons[idx] ?? CheckCircle2;
+                    return (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-3 text-sm sm:text-[15px] leading-snug text-[#181D1B]"
                       >
-                        <ClinicalImage
-                          src={activeGalleryItem.image}
-                          alt={activeGalleryItem.caption}
-                          fallbackTitle={t.storeName}
-                          priority
-                          className="w-full h-full max-h-[360px] object-contain rounded-xl drop-shadow-md"
-                        />
-                      </motion.div>
-                    </AnimatePresence>
-
-                    {/* 3 Short Characteristic Callouts around the serum */}
-                    {t.hero.shortSpecs[0] && (
-                      <motion.div
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.4, delay: 0.2 }}
-                        className="absolute top-3.5 left-3.5 rounded-xl border border-[#DCE2E7] bg-white/92 backdrop-blur-sm px-3 py-2 shadow-xs"
-                      >
-                        <div className="font-mono-tabular text-sm font-bold text-[#1F4E3D] leading-tight">
-                          {t.hero.shortSpecs[0].value}
-                        </div>
-                        <div className="text-[11px] font-medium text-[#4B5864]">
-                          {t.hero.shortSpecs[0].label}
-                        </div>
-                      </motion.div>
-                    )}
-
-                    {t.hero.shortSpecs[1] && (
-                      <motion.div
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.4, delay: 0.28 }}
-                        className="absolute top-3.5 right-3.5 rounded-xl border border-[#CBE0EC] bg-[#E6F2F8]/95 backdrop-blur-sm px-3 py-2 shadow-xs text-right"
-                      >
-                        <div className="font-mono-tabular text-sm font-bold text-[#184E68] leading-tight">
-                          {t.hero.shortSpecs[1].value}
-                        </div>
-                        <div className="text-[11px] font-medium text-[#2F414B]">
-                          {t.hero.shortSpecs[1].label}
-                        </div>
-                      </motion.div>
-                    )}
-
-                    {t.hero.shortSpecs[2] && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: 0.36 }}
-                        className="absolute bottom-3.5 right-3.5 rounded-xl border border-[#DCE2E7] bg-white/92 backdrop-blur-sm px-3 py-2 shadow-xs text-right"
-                      >
-                        <div className="font-mono-tabular text-xs font-bold text-[#1C242B] leading-tight">
-                          {t.hero.shortSpecs[2].value}
-                        </div>
-                        <div className="text-[11px] font-medium text-[#3B6E5C]">
-                          {t.hero.shortSpecs[2].label}
-                        </div>
-                      </motion.div>
-                    )}
-                  </div>
-
-                  {/* Thumbnail Photo Switcher */}
-                  <div className="p-3 bg-[#F4F7F9] border-t border-[#E4E8EC] grid grid-cols-4 gap-2">
-                    {t.hero.gallery.map((item, idx) => {
-                      const isActive = idx === activeGalleryIdx;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setActiveGalleryIdx(idx)}
-                          className={`rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
-                            isActive
-                              ? 'border-[#1F4E3D] ring-1 ring-[#1F4E3D] bg-white'
-                              : 'border-[#DCE2E7] bg-white/80 opacity-80 hover:opacity-100'
-                          }`}
-                        >
-                          <div className="aspect-square w-full bg-[#F8F9FA] overflow-hidden">
-                            <ClinicalImage
-                              src={item.image}
-                              alt={item.label}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <span className="block px-1.5 py-1 text-[10px] font-semibold text-[#1C242B] truncate">
-                            {item.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="px-5 py-3.5 border-t border-[#E4E8EC] bg-[#FDFCFB] space-y-1">
-                    <p className="font-mono-tabular text-xs sm:text-sm font-semibold text-[#1F4E3D]">
-                      {t.hero.productSpecs}
-                    </p>
-                    <p className="text-xs text-[#4A5560]">{activeGalleryItem.caption}</p>
-                  </div>
-                </div>
-              </motion.div>
+                        <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#EAF3EF] text-[#1B6B50] shrink-0">
+                          <BulletIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                        <span className="pt-0.5">{bullet}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
           </section>
 
           {/* 2. More Results: Before / After + Week-by-Week Stats */}
           <section
             id="results"
-            className="border-t border-[#E4E8EC] bg-[#FDFCFB] py-14 sm:py-20"
+            className="border-t border-[#E5E7E3] bg-white py-14 sm:py-20"
           >
             <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
               <div className="space-y-2.5 max-w-2xl">
-                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#3B6E5C]">
+                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#1B6B50]">
                   <Sprout className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t.beforeAfter.sectionKicker}</span>
                 </div>
-                <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#1C242B]">
+                <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#181D1B]">
                   {t.beforeAfter.sectionTitle}
                 </h2>
-                <p className="text-sm sm:text-base text-[#4B5864] leading-relaxed">
+                <p className="text-sm sm:text-base text-[#46504C] leading-relaxed">
                   {t.beforeAfter.sectionSubtitle}
                 </p>
               </div>
@@ -397,18 +440,18 @@ export default function App() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 0.2 }}
                       transition={{ duration: 0.35, delay: idx * 0.06 }}
-                      className="rounded-xl border border-[#DCE2E7] bg-[#F8F9FA] p-5 space-y-2.5"
+                      className="rounded-xl border border-[#DCE2DD] bg-[#FAF9F6] p-5 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-tabular text-lg font-bold text-[#1F4E3D]">
+                        <span className="font-mono-tabular text-lg font-bold text-[#1B6B50]">
                           {stat.value}
                         </span>
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#E6F2F8] text-[#1F4E3D]">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3EF] text-[#1B6B50]">
                           <StatIcon className="h-4 w-4" aria-hidden="true" />
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-[#1C242B]">{stat.title}</h3>
-                      <p className="text-sm text-[#4B5864] leading-relaxed">{stat.detail}</p>
+                      <h3 className="text-base font-bold text-[#181D1B]">{stat.title}</h3>
+                      <p className="text-sm text-[#46504C] leading-relaxed">{stat.detail}</p>
                     </motion.div>
                   );
                 })}
@@ -541,25 +584,25 @@ export default function App() {
                     y: { type: 'spring', stiffness: 360, damping: 24 },
                     scale: { type: 'spring', stiffness: 360, damping: 24 },
                   }}
-                  className="rounded-2xl border border-[#DCE2E7] bg-[#FDFCFB] p-6 flex flex-col justify-between gap-4 hover:border-[#3B6E5C]/40 hover:shadow-md transition-colors duration-200"
+                  className="rounded-2xl border border-[#DCE2DD] bg-white p-6 flex flex-col justify-between gap-4 hover:border-[#1B6B50]/45 hover:shadow-md transition-colors duration-200"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F2F8]">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF3EF]">
                         {renderAudienceIcon(card.iconName)}
                       </span>
-                      <span className="font-mono-tabular text-xs font-bold text-[#3B6E5C]">
+                      <span className="font-mono-tabular text-xs font-bold text-[#1B6B50]">
                         {card.index}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold text-[#1C242B] leading-snug">
+                    <h3 className="text-lg font-bold text-[#181D1B] leading-snug">
                       {card.title}
                     </h3>
-                    <p className="text-sm text-[#4B5864] leading-relaxed">
+                    <p className="text-sm text-[#46504C] leading-relaxed">
                       {card.symptom}
                     </p>
                   </div>
-                  <p className="pt-4 border-t border-[#EDF1F4] text-xs sm:text-sm font-medium text-[#1F4E3D] leading-relaxed">
+                  <p className="pt-4 border-t border-[#ECEFE9] text-xs sm:text-sm font-medium text-[#1B6B50] leading-relaxed">
                     {card.mechanism}
                   </p>
                 </motion.article>
@@ -712,23 +755,23 @@ export default function App() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.35, delay: idx * 0.07 }}
-                        className="rounded-xl border border-[#DCE2E7] bg-[#F8F9FA] p-5 space-y-2.5"
+                        className="rounded-xl border border-[#DCE2DD] bg-[#FAF9F6] p-5 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="inline-flex items-center gap-2">
-                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#E6F2F8] text-[#1F4E3D]">
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3EF] text-[#1B6B50]">
                               <StepIcon className="h-4 w-4" aria-hidden="true" />
                             </span>
-                            <span className="font-mono-tabular text-xs font-bold text-[#3B6E5C]">
+                            <span className="font-mono-tabular text-xs font-bold text-[#1B6B50]">
                               {step.step}
                             </span>
                           </div>
-                          <span className="text-xs font-medium text-[#55616D]">
+                          <span className="text-xs font-medium text-[#525D58]">
                             {step.timeHint}
                           </span>
                         </div>
-                        <h4 className="text-base font-bold text-[#1C242B]">{step.title}</h4>
-                        <p className="text-sm text-[#4B5864] leading-relaxed">
+                        <h4 className="text-base font-bold text-[#181D1B]">{step.title}</h4>
+                        <p className="text-sm text-[#46504C] leading-relaxed">
                           {step.description}
                         </p>
                       </motion.div>
@@ -742,20 +785,20 @@ export default function App() {
                 {t.roller.comfortFeatures.map((feature) => (
                   <div
                     key={feature.title}
-                    className="rounded-xl border border-[#DCE2E7] bg-white p-5 space-y-2.5"
+                    className="rounded-xl border border-[#DCE2DD] bg-white p-5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#E6F2F8]">
+                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#EAF3EF]">
                         {renderComfortIcon(feature.iconName)}
                       </span>
-                      <span className="font-mono-tabular text-xs font-bold text-[#3B6E5C]">
+                      <span className="font-mono-tabular text-xs font-bold text-[#1B6B50]">
                         {feature.metric}
                       </span>
                     </div>
-                    <h3 className="text-base font-bold text-[#1C242B]">
+                    <h3 className="text-base font-bold text-[#181D1B]">
                       {feature.title}
                     </h3>
-                    <p className="text-sm text-[#4B5864] leading-relaxed">
+                    <p className="text-sm text-[#46504C] leading-relaxed">
                       {feature.description}
                     </p>
                   </div>
@@ -871,22 +914,22 @@ export default function App() {
                           whileInView={{ opacity: 1, y: 0 }}
                           viewport={{ once: true, amount: 0.2 }}
                           transition={{ duration: 0.35, delay: idx * 0.05 }}
-                          className="rounded-xl border border-[#DCE2E7] bg-[#F8F9FA] p-5 flex flex-col justify-between gap-4"
+                          className="rounded-xl border border-[#DCE2DD] bg-[#FAF9F6] p-5 flex flex-col justify-between gap-4"
                         >
                           <div className="space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#E6F2F8] text-[#1F4E3D]">
+                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3EF] text-[#1B6B50]">
                                 <ExtractIcon className="h-4 w-4" aria-hidden="true" />
                               </span>
-                              <span className="text-xs font-medium text-[#3B6E5C] truncate">
+                              <span className="text-xs font-medium text-[#1B6B50] truncate">
                                 {extract.subtitle}
                               </span>
                             </div>
-                            <h4 className="text-base font-bold text-[#1C242B] leading-snug">
+                            <h4 className="text-base font-bold text-[#181D1B] leading-snug">
                               {extract.name}
                             </h4>
                           </div>
-                          <p className="text-sm text-[#4B5864] leading-relaxed">
+                          <p className="text-sm text-[#46504C] leading-relaxed">
                             {extract.role}
                           </p>
                         </motion.article>
@@ -923,13 +966,19 @@ export default function App() {
                   className="h-10 w-10 rounded-lg object-cover shrink-0"
                 />
                 <div>
-                  <div className="text-sm font-bold text-[#1C242B]">{t.storeName}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-[#1C242B]">{t.storeName}</span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#FFF4E5] px-1.5 py-0.5 text-[11px] font-bold text-[#B55400]">
+                      <span>5.0</span>
+                      <Star className="h-3 w-3 fill-[#F14635] text-[#F14635]" aria-hidden="true" />
+                    </span>
+                  </div>
                   <div className="text-xs text-[#4B5864]">{t.cta.storeBadge}</div>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {t.reviews.items.map((review, idx) => (
                 <motion.article
                   key={review.id}
@@ -937,18 +986,26 @@ export default function App() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.35, delay: idx * 0.05 }}
-                  className="rounded-2xl border border-[#DCE2E7] bg-[#FDFCFB] p-6 flex flex-col justify-between gap-4"
+                  className="rounded-2xl border border-[#DCE2E7] bg-[#FDFCFB] p-5 sm:p-6 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-0.5 text-[#F14635]" aria-label="5 из 5">
-                        {Array.from({ length: review.rating }).map((_, starIdx) => (
-                          <Star
-                            key={starIdx}
-                            className="h-4 w-4 fill-current"
-                            aria-hidden="true"
-                          />
-                        ))}
+                      <div
+                        className="flex items-center gap-1.5"
+                        aria-label={t.reviews.ratingAria}
+                      >
+                        <span className="font-mono-tabular text-xs font-bold text-[#1C242B]">
+                          5.0
+                        </span>
+                        <div className="flex items-center gap-0.5 text-[#F14635]">
+                          {Array.from({ length: review.rating }).map((_, starIdx) => (
+                            <Star
+                              key={starIdx}
+                              className="h-3.5 w-3.5 fill-current"
+                              aria-hidden="true"
+                            />
+                          ))}
+                        </div>
                       </div>
                       <span className="text-xs font-medium text-[#3B6E5C]">
                         {review.duration}
@@ -1108,14 +1165,14 @@ export default function App() {
             </div>
 
             {/* Social / Instagram Card */}
-            <div className="rounded-2xl border border-[#DCE2E7] bg-[#FDFCFB] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-[#DCE2DD] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#E6F2F8] text-[#1F4E3D] shrink-0">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF3EF] text-[#1B6B50] shrink-0">
                   <Instagram className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[#1C242B]">{t.social.title}</h3>
-                  <p className="text-xs sm:text-sm text-[#4B5864]">{t.social.subtitle}</p>
+                  <h3 className="text-base font-bold text-[#181D1B]">{t.social.title}</h3>
+                  <p className="text-xs sm:text-sm text-[#46504C]">{t.social.subtitle}</p>
                 </div>
               </div>
 
@@ -1123,9 +1180,9 @@ export default function App() {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCE2E7] bg-white px-5 py-3 text-sm font-semibold text-[#1C242B] hover:border-[#1F4E3D] hover:text-[#1F4E3D] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCE2DD] bg-[#FAF9F6] px-5 py-3 text-sm font-semibold text-[#181D1B] hover:border-[#1B6B50] hover:text-[#1B6B50] transition-colors whitespace-nowrap shrink-0"
               >
-                <Instagram className="h-4 w-4 text-[#F14635]" aria-hidden="true" />
+                <Instagram className="h-4 w-4 text-[#1B6B50]" aria-hidden="true" />
                 <span>
                   {t.social.instagramLabel} ({t.social.instagramHandle})
                 </span>
@@ -1163,6 +1220,7 @@ export default function App() {
                 href={KASPI_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackInitiateCheckout()}
                 className="text-sm font-semibold text-[#F14635] hover:text-[#D93829] hover:underline whitespace-nowrap"
               >
                 {t.footer.kaspiLinkLabel} →
@@ -1186,7 +1244,7 @@ export default function App() {
           isExpired={isExpired}
           activeLabel={t.timer.stickyActiveLabel}
           expiredLabel={t.timer.stickyExpiredLabel}
-          buttonLabel={t.cta.buyKaspi}
+          buttonLabel={t.cta.stickyBuyKaspi}
         />
       </div>
     </MotionConfig>

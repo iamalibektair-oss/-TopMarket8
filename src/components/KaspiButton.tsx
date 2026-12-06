@@ -1,55 +1,16 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, ShieldCheck, Timer } from 'lucide-react';
-import { KASPI_URL } from '../data/content';
-
-declare global {
-  interface Window {
-    fbq?: (...args: unknown[]) => void;
-  }
-}
-
-const FBCLID_STORAGE_KEY = 'tm8_fbclid';
-
-function getFbclid(): string | null {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = params.get('fbclid');
-    if (fromUrl) {
-      window.sessionStorage.setItem(FBCLID_STORAGE_KEY, fromUrl);
-      return fromUrl;
-    }
-    return window.sessionStorage.getItem(FBCLID_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function buildTargetUrl(baseUrl: string, fbclid: string | null): string {
-  if (!fbclid || typeof window === 'undefined') return baseUrl;
-
-  try {
-    const url = new URL(baseUrl, window.location.origin);
-    if (!url.searchParams.get('fbclid')) {
-      url.searchParams.set('fbclid', fbclid);
-    }
-    return url.toString();
-  } catch {
-    const separator = baseUrl.includes('?') ? '&' : '?';
-    return `${baseUrl}${separator}fbclid=${encodeURIComponent(fbclid)}`;
-  }
-}
-
-function trackKaspiClick() {
-  if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
-    window.fbq('track', 'Lead');
-  }
-}
+import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { Locale } from '../data/content';
+import {
+  buildMobzioUrl,
+  handleMobzioClick,
+  MOBZIO_URL,
+} from '../utils/tracking';
 
 interface KaspiButtonProps {
   label: string;
+  locale?: Locale;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   fullWidth?: boolean;
   pulse?: boolean;
@@ -119,17 +80,17 @@ function renderKaspiLabel(label: string) {
 
 export function KaspiButton({
   label,
+  locale,
   size = 'md',
   fullWidth = false,
   pulse = false,
   className = '',
 }: KaspiButtonProps) {
-  const [targetHref, setTargetHref] = useState<string>(KASPI_URL);
+  const [targetHref, setTargetHref] = useState<string>(MOBZIO_URL);
 
   useEffect(() => {
-    const fbclid = getFbclid();
-    setTargetHref(buildTargetUrl(KASPI_URL, fbclid));
-  }, []);
+    setTargetHref(buildMobzioUrl(locale));
+  }, [locale]);
 
   const sizeClasses = {
     sm: 'pl-2 pr-2 py-1.5 text-xs min-h-[40px] gap-2',
@@ -151,8 +112,8 @@ export function KaspiButton({
     <motion.a
       href={targetHref}
       target="_blank"
-      rel="noopener noreferrer"
-      onClick={trackKaspiClick}
+      rel="noopener"
+      onClick={(e) => handleMobzioClick(e, locale)}
       whileHover={{ y: -2, scale: 1.015 }}
       whileTap={{ scale: 0.985 }}
       transition={{ type: 'spring', stiffness: 420, damping: 24 }}
@@ -198,51 +159,45 @@ export function KaspiButton({
 interface KaspiPlaqueProps {
   title: string;
   subtitle: string;
+  price: string;
   buttonLabel: string;
-  formattedTimer: string;
-  isExpired: boolean;
-  timerHint: string;
+  locale: Locale;
 }
 
 export function KaspiPlaque({
   title,
   subtitle,
+  price,
   buttonLabel,
-  formattedTimer,
-  isExpired,
-  timerHint,
+  locale,
 }: KaspiPlaqueProps) {
   return (
     <motion.div
       whileHover={{ y: -2 }}
       transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-      className="rounded-2xl border border-[#F14635]/25 bg-[#FDFCFB] p-5 sm:p-6 shadow-xs transition-shadow hover:shadow-md"
+      className="rounded-2xl border border-[#DCE2DD] bg-[#FAF9F6] p-5 sm:p-6 shadow-xs transition-shadow hover:shadow-md"
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="flex items-start gap-4">
           <KaspiLogoMark inverted size="lg" />
-          <div className="space-y-1">
-            <h3 className="text-base sm:text-lg font-bold text-[#1C242B] leading-snug">
+          <div className="space-y-1.5">
+            <h3 className="text-base sm:text-lg font-bold text-[#181D1B] leading-snug">
               {title}
             </h3>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#4B5864]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-[#46504C]">
+              <span className="inline-flex items-center rounded-lg border border-[#CFE0D7] bg-[#EAF3EF] px-2.5 py-0.5 font-mono-tabular text-sm sm:text-base font-extrabold text-[#1B6B50]">
+                {price}
+              </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#3B6E5C] shrink-0" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 text-[#1B6B50] shrink-0" aria-hidden="true" />
                 <span>{subtitle}</span>
               </span>
-              {!isExpired && (
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#D93829]">
-                  <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="font-mono-tabular font-bold">{formattedTimer}</span>
-                  <span>{timerHint}</span>
-                </span>
-              )}
             </div>
           </div>
         </div>
 
         <div className="shrink-0">
-          <KaspiButton label={buttonLabel} size="lg" className="w-full lg:w-auto" />
+          <KaspiButton label={buttonLabel} locale={locale} size="lg" className="w-full lg:w-auto" />
         </div>
       </div>
     </motion.div>

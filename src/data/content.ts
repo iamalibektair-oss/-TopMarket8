@@ -1,4 +1,5 @@
 export const KASPI_URL = 'https://ks86lywq.mobz.market/5aq';
+export const MOBZIO_URL = KASPI_URL;
 export const INSTAGRAM_URL = 'https://instagram.com/top_market_8';
 
 export type Locale = 'ru' | 'kk';
@@ -112,14 +113,10 @@ export interface TranslationContent {
     kaspiSubtitle: string;
     storeBadge: string;
     plaqueSub: string;
-    plaqueTimerHint: string;
-  };
-  timer: {
-    activePrefix: string;
-    activeSuffix: string;
-    expiredMessage: string;
-    stickyActiveLabel: string;
-    stickyExpiredLabel: string;
+    price: string;
+    priceNote: string;
+    stickyPriceNote: string;
+    sellerHint: string;
   };
   hero: {
     kicker: string;
@@ -251,15 +248,12 @@ export const CONTENT: Record<Locale, TranslationContent> = {
       stickyBuyKaspi: 'Заказать на Kaspi.kz',
       kaspiSubtitle: 'Магазин TopMarket8 · Быстрая доставка по Казахстану',
       storeBadge: 'Продавец: TopMarket8 на Kaspi.kz',
-      plaqueSub: 'Официальный продавец TopMarket8 · Kaspi Red и рассрочка',
-      plaqueTimerHint: 'до конца спеццены',
-    },
-    timer: {
-      activePrefix: 'Специальная цена действует еще',
-      activeSuffix: '— после окончания отсчета цена может вырасти и вернуться к стандартной',
-      expiredMessage: 'Время действия спецпредложения истекло — проверьте актуальную цену в Kaspi',
-      stickyActiveLabel: 'Спеццена еще',
-      stickyExpiredLabel: 'Проверьте цену в Kaspi',
+      plaqueSub: 'Официальный продавец TopMarket8 · Kaspi.kz, Kaspi Red и рассрочка 0-0-12',
+      price: '3 790 ₸',
+      priceNote: 'на Kaspi.kz · рассрочка 0-0-12 и Kaspi Red',
+      stickyPriceNote: 'Kaspi.kz · 0-0-12',
+      sellerHint:
+        'При переходе на Kaspi.kz выбирайте в списке продавцов именно TopMarket8 — официальный магазин с оригинальным товаром и защитой покупки.',
     },
     hero: {
       kicker: 'Оригинал в TopMarket8 · Сертификат NMPA № 202410635',
@@ -399,7 +393,7 @@ export const CONTENT: Record<Locale, TranslationContent> = {
           detail: 'Стержень волоса становится плотнее, уменьшается ломкость, а пробор визуально сужается.',
         },
       ],
-      ctaPrompt: 'Заберите сыворотку в TopMarket8 на Kaspi.kz по специальной цене',
+      ctaPrompt: 'Закажите сыворотку в TopMarket8 на Kaspi.kz — 3 790 ₸',
     },
     audience: {
       sectionKicker: 'Узнайте себя',
@@ -651,12 +645,18 @@ export const CONTENT: Record<Locale, TranslationContent> = {
           answer:
             'После оформления заказа на Kaspi.kz магазин TopMarket8 оперативно передает посылку в доставку Kaspi по всему Казахстану — доступна оплата картой, Kaspi Red и рассрочка 0-0-12.',
         },
+        {
+          id: 'faq-6',
+          question: 'Какого продавца выбирать в списке на Kaspi.kz?',
+          answer:
+            'При переходе на Kaspi.kz выбирайте в списке продавцов именно TopMarket8 — это наш официальный магазин с оригинальной сывороткой (сертификат NMPA № 202410635) и защитой покупки Kaspi.',
+        },
       ],
       ctaPrompt: 'Остались вопросы? Откройте карточку TopMarket8 на Kaspi.kz и посмотрите отзывы и доставку',
     },
     finalOffer: {
       sectionKicker: 'Официальный магазин TopMarket8 на Kaspi.kz',
-      sectionTitle: 'Успейте заказать сыворотку по специальной цене',
+      sectionTitle: 'Закажите оригинальную сыворотку на Kaspi.kz',
       sectionSubtitle:
         'Никаких анкет и звонков от менеджеров: нажмите кнопку ниже, чтобы сразу открыть карточку товара TopMarket8 в Kaspi.kz и оформить доставку Kaspi.',
       summaryItems: [
@@ -699,15 +699,12 @@ export const CONTENT: Record<Locale, TranslationContent> = {
       stickyBuyKaspi: 'Kaspi.kz арқылы тапсырыс беру',
       kaspiSubtitle: 'TopMarket8 дүкені · Қазақстан бойынша жылдам жеткізу',
       storeBadge: 'Сатушы: TopMarket8 (Kaspi.kz)',
-      plaqueSub: 'Сенімді сатушы TopMarket8 · Kaspi Red және бөліп төлеу',
-      plaqueTimerHint: 'арнайы баға біткенше',
-    },
-    timer: {
-      activePrefix: 'Арнайы баға тағы',
-      activeSuffix: 'бойы сақталады — уақыт біткен соң баға қайта өсуі мүмкін',
-      expiredMessage: 'Арнайы ұсыныс уақыты аяқталды — Kaspi-дегі қазіргі бағаны тексеріңіз',
-      stickyActiveLabel: 'Арнайы баға тағы',
-      stickyExpiredLabel: 'Kaspi-де бағаны тексеріңіз',
+      plaqueSub: 'Ресми сатушы TopMarket8 · Kaspi.kz, Kaspi Red және 0-0-12 бөліп төлеу',
+      price: '3 790 ₸',
+      priceNote: 'Kaspi.kz-те · 0-0-12 бөліп төлеу және Kaspi Red',
+      stickyPriceNote: 'Kaspi.kz · 0-0-12',
+      sellerHint:
+        'Kaspi.kz-ке өткен кезде сатушылар тізімінен дәл TopMarket8 дүкенін таңдаңыз — түпнұсқа тауары және сатып алу кепілдігі бар ресми дүкен.',
     },
     hero: {
       kicker: 'TopMarket8 дүкеніндегі түпнұсқа · Сертификат NMPA № 202410635',
@@ -847,7 +844,7 @@ export const CONTENT: Record<Locale, TranslationContent> = {
           detail: 'Шаш талшығы жуандап, сынуы азаяды, ал айырық көзге көрінерлік тарылады.',
         },
       ],
-      ctaPrompt: 'TopMarket8 дүкенінен Kaspi.kz арқылы арнайы бағамен алып үлгеріңіз',
+      ctaPrompt: 'TopMarket8 дүкенінен Kaspi.kz арқылы тапсырыс беріңіз — 3 790 ₸',
     },
     audience: {
       sectionKicker: 'Мұндай жағдай сізге де таныс па?',
@@ -1099,12 +1096,18 @@ export const CONTENT: Record<Locale, TranslationContent> = {
           answer:
             'Kaspi.kz-те тапсырыс рәсімделген соң TopMarket8 дүкені тауарды Қазақстан бойынша Kaspi жеткізуге жылдам жөнелтеді — картамен, Kaspi Red және 0-0-12 бөліп төлеу бар.',
         },
+        {
+          id: 'faq-6',
+          question: 'Kaspi.kz-те сатушылар тізімінен кімді таңдау керек?',
+          answer:
+            'Kaspi.kz-ке өткен кезде сатушылар тізімінен дәл TopMarket8 дүкенін таңдаңыз — бұл түпнұсқа сарысу (NMPA № 202410635 сертификаты) және Kaspi сатып алу кепілдігі бар ресми дүкеніміз.',
+        },
       ],
       ctaPrompt: 'Тағы сұрақтарыңыз бар ма? Kaspi.kz-тегі TopMarket8 парақшасын ашып, жеткізу шарттарын қараңыз',
     },
     finalOffer: {
       sectionKicker: 'Kaspi.kz-тегі ресми TopMarket8 дүкені',
-      sectionTitle: 'Сарысуды арнайы бағамен алып үлгеріңіз',
+      sectionTitle: 'TopMarket8 дүкенінен түпнұсқа сарысуға тапсырыс беріңіз',
       sectionSubtitle:
         'Артық өтінім мен қоңырауларсыз: төмендегі батырманы басып, Kaspi.kz-тегі TopMarket8 тауар парақшасын ашып, Kaspi жеткізуін рәсімдеңіз.',
       summaryItems: [

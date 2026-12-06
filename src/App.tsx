@@ -35,14 +35,15 @@ import {
   ComfortFeature,
   CONTENT,
   INSTAGRAM_URL,
-  KASPI_URL,
   PRODUCT_IMAGES,
 } from './data/content';
-import { useCountdown } from './hooks/useCountdown';
 import { useLocale } from './hooks/useLocale';
-import { trackInitiateCheckout } from './utils/tracking';
+import {
+  buildMobzioUrl,
+  handleMobzioClick,
+  persistTrackingParams,
+} from './utils/tracking';
 import { KaspiButton, KaspiPlaque } from './components/KaspiButton';
-import { CountdownBanner } from './components/CountdownBanner';
 import { StickyKaspiBar } from './components/StickyKaspiBar';
 import { ClinicalImage } from './components/ClinicalImage';
 
@@ -81,10 +82,14 @@ export default function App() {
   const [activeGalleryIdx, setActiveGalleryIdx] = useState<number>(0);
   const [rollerPhotoMode, setRollerPhotoMode] = useState<'box' | 'white'>('box');
   const [openFaqId, setOpenFaqId] = useState<string>('faq-1');
-  const { formatted, isExpired } = useCountdown(20 * 60);
 
   const t = CONTENT[locale];
   const activeGalleryItem = t.hero.gallery[activeGalleryIdx] ?? t.hero.gallery[0];
+  const footerKaspiHref = buildMobzioUrl(locale);
+
+  useEffect(() => {
+    persistTrackingParams();
+  }, []);
 
   useEffect(() => {
     document.title = t.metaTitle;
@@ -180,7 +185,7 @@ export default function App() {
               </div>
 
               <div className="hidden sm:block">
-                <KaspiButton label={t.cta.buyKaspi} size="sm" />
+                <KaspiButton label={t.cta.buyKaspi} locale={locale} size="sm" />
               </div>
             </div>
           </div>
@@ -333,34 +338,57 @@ export default function App() {
                       })}
                     </div>
 
-                    <div className="hidden sm:block px-5 py-3.5 border-t border-[#E5E8E4] bg-white space-y-1">
-                      <p className="font-mono-tabular text-xs sm:text-sm font-semibold text-[#1B6B50]">
-                        {t.hero.productSpecs}
-                      </p>
-                      <p className="text-xs text-[#46504C]">{activeGalleryItem.caption}</p>
+                    <div className="hidden sm:flex items-center justify-between gap-4 px-5 py-3.5 border-t border-[#E5E8E4] bg-white">
+                      <div className="space-y-1 min-w-0">
+                        <p className="font-mono-tabular text-xs sm:text-sm font-semibold text-[#1B6B50]">
+                          {t.hero.productSpecs}
+                        </p>
+                        <p className="text-xs text-[#46504C] truncate">{activeGalleryItem.caption}</p>
+                      </div>
+                      <span className="font-mono-tabular text-lg font-extrabold text-[#181D1B] shrink-0">
+                        {t.cta.price}
+                      </span>
                     </div>
                   </div>
                 </motion.div>
 
-                {/* Row 3 Left (Mobile Order 3): CTA + Trust Triggers + Timer */}
-                <div className="order-3 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 flex flex-col-reverse lg:flex-col gap-3.5 sm:gap-4">
-                  <CountdownBanner
-                    formatted={formatted}
-                    isExpired={isExpired}
-                    activePrefix={t.timer.activePrefix}
-                    activeSuffix={t.timer.activeSuffix}
-                    expiredMessage={t.timer.expiredMessage}
-                    variant="hero"
-                  />
+                {/* Row 3 Left (Mobile Order 3): Price Block + CTA + Trust Triggers */}
+                <div className="order-3 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 flex flex-col gap-3 sm:gap-4">
+                  <div className="rounded-xl border border-[#DCE2DD] bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                      <span className="font-mono-tabular text-[1.4rem] sm:text-[1.85rem] font-extrabold tracking-tight text-[#181D1B] leading-none">
+                        {t.cta.price}
+                      </span>
+                      <span className="text-xs sm:text-sm font-medium text-[#46504C]">
+                        {t.cta.priceNote}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFE0D7] bg-[#EAF3EF] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#1B6B50] shrink-0">
+                      <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t.storeName}</span>
+                    </span>
+                  </div>
 
                   <div className="space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                      <KaspiButton label={t.cta.buyKaspi} size="xl" fullWidth pulse className="sm:w-auto" />
+                      <KaspiButton
+                        label={t.cta.buyKaspi}
+                        locale={locale}
+                        size="xl"
+                        fullWidth
+                        pulse
+                        className="sm:w-auto"
+                      />
                       <div className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-[#424B47]">
                         <BadgeCheck className="h-4 w-4 text-[#1B6B50] shrink-0" aria-hidden="true" />
                         <span>{t.cta.kaspiSubtitle}</span>
                       </div>
                     </div>
+
+                    <p className="flex items-start gap-2 rounded-lg border border-[#DCE2DD] bg-white/85 px-3 py-2 text-xs leading-relaxed text-[#46504C]">
+                      <BadgeCheck className="mt-0.5 h-3.5 w-3.5 text-[#1B6B50] shrink-0" aria-hidden="true" />
+                      <span>{t.cta.sellerHint}</span>
+                    </p>
 
                     {/* 3 Short Trust Triggers */}
                     <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-2 pt-0.5">
@@ -547,10 +575,9 @@ export default function App() {
               <KaspiPlaque
                 title={t.beforeAfter.ctaPrompt}
                 subtitle={t.cta.plaqueSub}
+                price={t.cta.price}
                 buttonLabel={t.cta.buyKaspi}
-                formattedTimer={formatted}
-                isExpired={isExpired}
-                timerHint={t.cta.plaqueTimerHint}
+                locale={locale}
               />
             </div>
           </section>
@@ -623,14 +650,19 @@ export default function App() {
                 className="rounded-2xl border border-[#3B6E5C]/25 bg-[#1F4E3D] text-white p-6 flex flex-col justify-between gap-5 hover:shadow-md"
               >
                 <div className="space-y-2.5">
-                  <p className="font-mono-tabular text-xs font-semibold text-[#B9DFD0]">
-                    {t.hero.productSpecs}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-mono-tabular text-xs font-semibold text-[#B9DFD0]">
+                      {t.hero.productSpecs}
+                    </p>
+                    <span className="font-mono-tabular text-base font-extrabold text-white shrink-0">
+                      {t.cta.price}
+                    </span>
+                  </div>
                   <p className="text-base sm:text-lg font-bold text-white leading-snug">
                     {t.audience.ctaPrompt}
                   </p>
                 </div>
-                <KaspiButton label={t.cta.buyKaspi} size="lg" fullWidth />
+                <KaspiButton label={t.cta.buyKaspi} locale={locale} size="lg" fullWidth />
               </motion.div>
             </div>
           </section>
@@ -809,10 +841,9 @@ export default function App() {
               <KaspiPlaque
                 title={t.roller.ctaPrompt}
                 subtitle={t.cta.plaqueSub}
+                price={t.cta.price}
                 buttonLabel={t.cta.buyKaspi}
-                formattedTimer={formatted}
-                isExpired={isExpired}
-                timerHint={t.cta.plaqueTimerHint}
+                locale={locale}
               />
             </div>
           </section>
@@ -861,10 +892,18 @@ export default function App() {
                   />
                 </div>
                 <div className="p-5 border-t border-[#E4E8EC] space-y-3 bg-white">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono-tabular text-xl font-extrabold text-[#181D1B]">
+                      {t.cta.price}
+                    </span>
+                    <span className="text-xs font-medium text-[#1B6B50]">
+                      {t.cta.stickyPriceNote}
+                    </span>
+                  </div>
                   <p className="text-sm font-semibold text-[#1C242B] leading-snug">
                     {t.specs.ctaPrompt}
                   </p>
-                  <KaspiButton label={t.cta.buyKaspi} size="lg" fullWidth />
+                  <KaspiButton label={t.cta.buyKaspi} locale={locale} size="lg" fullWidth />
                 </div>
               </div>
             </div>
@@ -1037,10 +1076,9 @@ export default function App() {
             <KaspiPlaque
               title={t.reviews.ctaPrompt}
               subtitle={t.cta.plaqueSub}
+              price={t.cta.price}
               buttonLabel={t.cta.buyKaspi}
-              formattedTimer={formatted}
-              isExpired={isExpired}
-              timerHint={t.cta.plaqueTimerHint}
+              locale={locale}
             />
           </section>
 
@@ -1110,18 +1148,18 @@ export default function App() {
             </div>
           </section>
 
-          {/* 9. Final Purchase Module with 20:00 Timer */}
+          {/* 9. Final Purchase Module */}
           <section id="buy" className="max-w-[1000px] mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-6">
-            <div className="rounded-2xl border border-[#DCE2E7] bg-[#FDFCFB] p-6 sm:p-10 space-y-8 shadow-xs">
+            <div className="rounded-2xl border border-[#DCE2DD] bg-white p-6 sm:p-10 space-y-7 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-2 max-w-2xl">
                   <p className="text-xs sm:text-sm font-semibold text-[#F14635]">
                     {t.finalOffer.sectionKicker}
                   </p>
-                  <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#1C242B]">
+                  <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#181D1B]">
                     {t.finalOffer.sectionTitle}
                   </h2>
-                  <p className="text-sm sm:text-base text-[#4B5864] leading-relaxed">
+                  <p className="text-sm sm:text-base text-[#46504C] leading-relaxed">
                     {t.finalOffer.sectionSubtitle}
                   </p>
                 </div>
@@ -1130,36 +1168,49 @@ export default function App() {
                   src={PRODUCT_IMAGES.tubeStanding}
                   alt={t.storeName}
                   referrerPolicy="no-referrer"
-                  className="h-24 w-24 rounded-xl object-cover border border-[#E4E8EC] shrink-0 hidden sm:block"
+                  className="h-24 w-24 rounded-xl object-cover border border-[#DCE2DD] shrink-0 hidden sm:block"
                 />
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 py-5 border-y border-[#E4E8EC]">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 py-5 border-y border-[#E5E8E4]">
                 {t.finalOffer.summaryItems.map((item) => (
                   <div key={item.value} className="space-y-1">
-                    <div className="font-mono-tabular text-base sm:text-lg font-bold text-[#1F4E3D]">
+                    <div className="font-mono-tabular text-base sm:text-lg font-bold text-[#1B6B50]">
                       {item.value}
                     </div>
-                    <div className="text-xs sm:text-sm text-[#4B5864] leading-snug">
+                    <div className="text-xs sm:text-sm text-[#46504C] leading-snug">
                       {item.label}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <CountdownBanner
-                formatted={formatted}
-                isExpired={isExpired}
-                activePrefix={t.timer.activePrefix}
-                activeSuffix={t.timer.activeSuffix}
-                expiredMessage={t.timer.expiredMessage}
-                variant="final"
-              />
+              <div className="rounded-xl border border-[#DCE2DD] bg-[#FAF9F6] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-mono-tabular text-3xl sm:text-4xl font-extrabold tracking-tight text-[#181D1B] leading-none">
+                    {t.cta.price}
+                  </span>
+                  <span className="text-xs sm:text-sm font-medium text-[#46504C]">
+                    {t.cta.priceNote}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-[#CFE0D7] bg-[#EAF3EF] px-3 py-1.5 text-xs font-semibold text-[#1B6B50] shrink-0">
+                  <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t.cta.storeBadge}</span>
+                </span>
+              </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <KaspiButton label={t.cta.buyKaspi} size="xl" pulse />
-                <p className="text-xs sm:text-sm text-[#4B5864] leading-relaxed">
-                  {t.finalOffer.kaspiNote}
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <KaspiButton label={t.cta.buyKaspi} locale={locale} size="xl" pulse />
+                  <p className="text-xs sm:text-sm text-[#46504C] leading-relaxed">
+                    {t.finalOffer.kaspiNote}
+                  </p>
+                </div>
+
+                <p className="flex items-start gap-2 rounded-lg border border-[#E5E8E4] bg-[#FAF9F6] px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed text-[#46504C]">
+                  <BadgeCheck className="mt-0.5 h-4 w-4 text-[#1B6B50] shrink-0" aria-hidden="true" />
+                  <span>{t.cta.sellerHint}</span>
                 </p>
               </div>
             </div>
@@ -1217,10 +1268,10 @@ export default function App() {
 
             <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 shrink-0">
               <a
-                href={KASPI_URL}
+                href={footerKaspiHref}
                 target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackInitiateCheckout()}
+                rel="noopener"
+                onClick={(e) => handleMobzioClick(e, locale)}
                 className="text-sm font-semibold text-[#F14635] hover:text-[#D93829] hover:underline whitespace-nowrap"
               >
                 {t.footer.kaspiLinkLabel} →
@@ -1229,7 +1280,7 @@ export default function App() {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F4E3D] hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1B6B50] hover:underline whitespace-nowrap"
               >
                 <Instagram className="h-4 w-4" aria-hidden="true" />
                 <span>Instagram {t.social.instagramHandle}</span>
@@ -1240,11 +1291,11 @@ export default function App() {
 
         {/* Sticky Bottom Kaspi Bar */}
         <StickyKaspiBar
-          formatted={formatted}
-          isExpired={isExpired}
-          activeLabel={t.timer.stickyActiveLabel}
-          expiredLabel={t.timer.stickyExpiredLabel}
+          price={t.cta.price}
+          priceNote={t.cta.priceNote}
+          stickyPriceNote={t.cta.stickyPriceNote}
           buttonLabel={t.cta.stickyBuyKaspi}
+          locale={locale}
         />
       </div>
     </MotionConfig>

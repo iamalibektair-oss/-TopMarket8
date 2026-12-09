@@ -14,7 +14,11 @@ const FORWARDED_UTM_KEYS = [
   'utm_campaign',
   'utm_content',
   'utm_term',
+  'utm_id',
 ] as const;
+
+type ForwardedUtmKey = (typeof FORWARDED_UTM_KEYS)[number];
+type UtmMap = Partial<Record<ForwardedUtmKey, string>>;
 
 declare global {
   interface Window {
@@ -26,9 +30,9 @@ function getSearchParamCaseInsensitive(
   params: URLSearchParams,
   targetKey: string,
 ): string | null {
-  const normalizedTarget = targetKey.toLowerCase();
+  const lowerTarget = targetKey.toLowerCase();
   for (const [key, value] of params.entries()) {
-    if (key.toLowerCase() === normalizedTarget) {
+    if (key.toLowerCase() === lowerTarget) {
       const trimmed = value.trim();
       if (trimmed) return trimmed;
     }
@@ -36,116 +40,130 @@ function getSearchParamCaseInsensitive(
   return null;
 }
 
-function readStoredUtms(): Record<string, string> {
-  if (typeof window === 'undefined') return {};
-  const result: Record<string, string> = {};
-
-  try {
-    const raw = window.localStorage.getItem(UTM_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      for (const key of FORWARDED_UTM_KEYS) {
-        const val = parsed[key];
-        if (typeof val === 'string' && val.trim()) {
-          result[key] = val.trim();
-        }
-      }
-    }
-
-    // Fallback to direct individual keys in localStorage if set externally
-    for (const key of FORWARDED_UTM_KEYS) {
-      if (!result[key]) {
-        const directVal = window.localStorage.getItem(key);
-        if (directVal && directVal.trim()) {
-          result[key] = directVal.trim();
-        }
-      }
-    }
-  } catch {
-    // Ignore storage access/parse restrictions
-  }
-
-  return result;
-}
-
-export function persistTrackingParams(): void {
-  if (typeof window === 'undefined') return;
-
-  try {
-    const params = new URLSearchParams(window.location.search);
-
-    const urlFbclid = getSearchParamCaseInsensitive(params, 'fbclid');
-    if (urlFbclid) {
-      window.localStorage.setItem(FBCLID_STORAGE_KEY, urlFbclid);
-      window.localStorage.setItem('fbclid', urlFbclid);
-      window.sessionStorage.setItem(LEGACY_FBCLID_STORAGE_KEY, urlFbclid);
-    }
-
-    const storedUtms = readStoredUtms();
-    let utmUpdated = false;
-    for (const key of FORWARDED_UTM_KEYS) {
-      const val = getSearchParamCaseInsensitive(params, key);
-      if (val) {
-        storedUtms[key] = val;
-        window.localStorage.setItem(key, val);
-        utmUpdated = true;
-      }
-    }
-    if (utmUpdated) {
-      window.localStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(storedUtms));
-    }
-  } catch {
-    // Ignore storage/URL access restrictions
-  }
-}
-
-export function getStoredFbclid(): string | null {
+function readStorage(key: string): string | null {
   if (typeof window === 'undefined') return null;
 
   try {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = getSearchParamCaseInsensitive(params, 'fbclid');
-    if (fromUrl) {
-      window.localStorage.setItem(FBCLID_STORAGE_KEY, fromUrl);
-      window.localStorage.setItem('fbclid', fromUrl);
-      window.sessionStorage.setItem(LEGACY_FBCLID_STORAGE_KEY, fromUrl);
-      return fromUrl;
-    }
-
-    const fromLocal = window.localStorage.getItem(FBCLID_STORAGE_KEY);
-    if (fromLocal && fromLocal.trim()) return fromLocal.trim();
-
-    const fromDirectLocal = window.localStorage.getItem('fbclid');
-    if (fromDirectLocal && fromDirectLocal.trim()) return fromDirectLocal.trim();
-
-    const fromLegacySession = window.sessionStorage.getItem(LEGACY_FBCLID_STORAGE_KEY);
-    if (fromLegacySession && fromLegacySession.trim()) {
-      window.localStorage.setItem(FBCLID_STORAGE_KEY, fromLegacySession.trim());
-      return fromLegacySession.trim();
-    }
+    const localVal = window.localStorage.getItem(key)?.trim();
+    if (localVal) return localVal;
   } catch {
-    // Ignore storage access restrictions
+    // Ignore localStorage restrictions
+  }
+
+  try {
+    const sessionVal = window.sessionStorage.getItem(key)?.trim();
+    if (sessionVal) return sessionVal;
+  } catch {
+    // Ignore sessionStorage restrictions
   }
 
   return null;
 }
 
-function getForwardedUtmParams(): Record<string, string> {
-  if (typeof window === 'undefined') return {};
+function writeStorage(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  const cleaned = value.trim();
+  if (!cleaned) return;
 
-  const result = readStoredUtms();
+  try {
+    window.localStorage.setItem(key, cleaned);
+  } catch {
+    // Ignore localStorage restrictions
+  }
+
+  try {
+    window.sessionStorage.setItem(key, cleaned);
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+function getFbclidFromFbcCookie(): string | null {
+  if (typeof document === 'undefined' || !document.cookie) return null;
+
+  const match = document.cookie.match(/(?:^|;\s*)_fbc=([^;]+)/);
+  if (!match?.[1]) return null;
+
+  // Формат _fbc в Meta: fb.1.<timestamp>.<fbclid>
+  const parts = decodeURIComponent(match[1]).split('.');
+  const fbclidPart = parts.slice(3).join('.').trim();
+  return fbclidPart || null;
+}
+
+export function getStoredFbclid(): string | null {
+  if (typeof window !== 'undefined') {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = getSearchParamCaseInsensitive(params, 'fbclid');
+      if (fromUrl) {
+        writeStorage(FBCLID_STORAGE_KEY, fromUrl);
+        writeStorage(LEGACY_FBCLID_STORAGE_KEY, fromUrl);
+        return fromUrl;
+      }
+    } catch {
+      // Ignore URL parsing errors
+    }
+  }
+
+  const stored =
+    readStorage(FBCLID_STORAGE_KEY) || readStorage(LEGACY_FBCLID_STORAGE_KEY);
+  if (stored) return stored;
+
+  const fromCookie = getFbclidFromFbcCookie();
+  if (fromCookie) {
+    writeStorage(FBCLID_STORAGE_KEY, fromCookie);
+    return fromCookie;
+  }
+
+  return null;
+}
+
+function readStoredUtmParams(): UtmMap {
+  const raw = readStorage(UTM_STORAGE_KEY);
+  if (!raw) return {};
+
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const result: UtmMap = {};
+    for (const key of FORWARDED_UTM_KEYS) {
+      const val = parsed?.[key];
+      if (typeof val === 'string' && val.trim()) {
+        result[key] = val.trim();
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function persistTrackingParams(): void {
+  if (typeof window === 'undefined') return;
+
+  getStoredFbclid();
+
+  const merged: UtmMap = readStoredUtmParams();
+
   try {
     const params = new URLSearchParams(window.location.search);
     for (const key of FORWARDED_UTM_KEYS) {
       const val = getSearchParamCaseInsensitive(params, key);
       if (val) {
-        result[key] = val;
+        merged[key] = val;
       }
     }
   } catch {
     // Ignore URL parsing errors
   }
-  return result;
+
+  if (Object.keys(merged).length > 0) {
+    writeStorage(UTM_STORAGE_KEY, JSON.stringify(merged));
+  }
+}
+
+export function getForwardedUtmParams(): UtmMap {
+  persistTrackingParams();
+  return readStoredUtmParams();
 }
 
 function resolveLangParam(locale?: Locale): 'kz' | 'ru' {
@@ -159,14 +177,14 @@ function resolveLangParam(locale?: Locale): 'kz' | 'ru' {
       if (urlLang === 'kz' || urlLang === 'kk') return 'kz';
       if (urlLang === 'ru') return 'ru';
 
-      const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)?.trim().toLowerCase();
+      const stored = readStorage(LOCALE_STORAGE_KEY)?.toLowerCase();
       if (stored === 'kz' || stored === 'kk') return 'kz';
       if (stored === 'ru') return 'ru';
     } catch {
-      // Ignore storage errors
+      // Ignore storage/URL errors
     }
 
-    if (document.documentElement.lang.toLowerCase() === 'kk') {
+    if (document.documentElement.lang?.toLowerCase() === 'kk') {
       return 'kz';
     }
   }
@@ -191,17 +209,14 @@ export function buildMobzioUrl(locale?: Locale): string {
       url.searchParams.set('fbclid', fbclid);
     }
 
-    const utmParams = getForwardedUtmParams();
+    const utmParams: UtmMap = { ...getForwardedUtmParams() };
 
-    // Ensure non-empty default source/medium so Mobzio records landing traffic instead of direct hits
     const utmSource = utmParams.utm_source?.trim();
     const utmMedium = utmParams.utm_medium?.trim();
-    utmParams.utm_source = utmSource || 'landing';
-    if (!utmSource || !utmMedium) {
-      utmParams.utm_medium = utmMedium || 'site';
-    }
 
-    // Include active language in utm_content when no explicit ad utm_content is present
+    utmParams.utm_source = utmSource || 'landing';
+    utmParams.utm_medium = utmMedium || 'site';
+
     if (!utmParams.utm_content?.trim()) {
       utmParams.utm_content = langValue;
     }
@@ -221,10 +236,24 @@ export function buildMobzioUrl(locale?: Locale): string {
   }
 }
 
-export function trackInitiateCheckout(): void {
+export function trackInitiateCheckout(locale?: Locale): void {
   try {
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
-      window.fbq('track', 'InitiateCheckout');
+      const utmParams = getForwardedUtmParams();
+      const langValue = resolveLangParam(locale);
+      const eventId = `ic_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      window.fbq(
+        'track',
+        'InitiateCheckout',
+        {
+          content_category: 'kaspi_deeplink',
+          content_name: utmParams.utm_campaign || 'topmarket8_landing',
+          currency: 'KZT',
+          lang: langValue,
+        },
+        { eventID: eventId },
+      );
     }
   } catch {
     // Ignore tracking errors in restricted contexts
@@ -236,8 +265,26 @@ export function handleMobzioClick(
   locale?: Locale,
 ): void {
   const targetUrl = buildMobzioUrl(locale);
+
   if (event?.currentTarget) {
     event.currentTarget.href = targetUrl;
   }
-  trackInitiateCheckout();
+
+  trackInitiateCheckout(locale);
+
+  if (
+    event &&
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.currentTarget.target !== '_blank'
+  ) {
+    event.preventDefault();
+    window.setTimeout(() => {
+      window.location.assign(targetUrl);
+    }, 120);
+  }
 }

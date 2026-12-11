@@ -2,9 +2,12 @@ import type { MouseEvent } from 'react';
 import { KASPI_URL, Locale } from '../data/content';
 
 export const MOBZIO_URL = KASPI_URL;
+const HUB_EVENTS_URL = 'https://topmarket8-tracking-hub.pages.dev/api/events';
 
 const FBCLID_STORAGE_KEY = 'topmarket8_fbclid';
 const LEGACY_FBCLID_STORAGE_KEY = 'tm8_fbclid';
+const FBP_STORAGE_KEY = 'topmarket8_fbp';
+const FBC_STORAGE_KEY = 'topmarket8_fbc';
 const UTM_STORAGE_KEY = 'topmarket8_utm_params';
 const LOCALE_STORAGE_KEY = 'topmarket8_locale';
 
@@ -78,14 +81,25 @@ function writeStorage(key: string, value: string): void {
   }
 }
 
-function getFbclidFromFbcCookie(): string | null {
+function getCookie(name: string): string | null {
   if (typeof document === 'undefined' || !document.cookie) return null;
+  const escaped = name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1');
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]+)`));
+  return match?.[1] ? decodeURIComponent(match[1]).trim() : null;
+}
 
-  const match = document.cookie.match(/(?:^|;\s*)_fbc=([^;]+)/);
-  if (!match?.[1]) return null;
+function setCookie(name: string, value: string, days = 90): void {
+  if (typeof document === 'undefined' || !value.trim()) return;
+  const maxAge = days * 24 * 60 * 60;
+  document.cookie = `${name}=${encodeURIComponent(value.trim())}; max-age=${maxAge}; path=/; SameSite=Lax`;
+}
+
+function getFbclidFromFbcCookie(): string | null {
+  const fbc = getCookie('_fbc');
+  if (!fbc) return null;
 
   // Формат _fbc в Meta: fb.1.<timestamp>.<fbclid>
-  const parts = decodeURIComponent(match[1]).split('.');
+  const parts = fbc.split('.');
   const fbclidPart = parts.slice(3).join('.').trim();
   return fbclidPart || null;
 }
@@ -118,6 +132,54 @@ export function getStoredFbclid(): string | null {
   return null;
 }
 
+export function getStoredFbp(): string | null {
+  if (typeof window === 'undefined') return null;
+
+  const fromCookie = getCookie('_fbp');
+  if (fromCookie) {
+    writeStorage(FBP_STORAGE_KEY, fromCookie);
+    return fromCookie;
+  }
+
+  const stored = readStorage(FBP_STORAGE_KEY);
+  if (stored) {
+    setCookie('_fbp', stored);
+    return stored;
+  }
+
+  // Fallback если пиксель Meta ещё не успел выставить _fbp или заблокирован
+  const rand = Math.floor(1000000000 + Math.random() * 9000000000);
+  const generated = `fb.1.${Date.now()}.${rand}`;
+  writeStorage(FBP_STORAGE_KEY, generated);
+  setCookie('_fbp', generated);
+  return generated;
+}
+
+export function getStoredFbc(): string | null {
+  if (typeof window === 'undefined') return null;
+
+  const fromCookie = getCookie('_fbc');
+  if (fromCookie) {
+    writeStorage(FBC_STORAGE_KEY, fromCookie);
+    return fromCookie;
+  }
+
+  const fbclid = getStoredFbclid();
+  if (fbclid) {
+    const stored = readStorage(FBC_STORAGE_KEY);
+    if (stored && stored.endsWith(`.${fbclid}`)) {
+      setCookie('_fbc', stored);
+      return stored;
+    }
+    const generated = `fb.1.${Date.now()}.${fbclid}`;
+    writeStorage(FBC_STORAGE_KEY, generated);
+    setCookie('_fbc', generated);
+    return generated;
+  }
+
+  return readStorage(FBC_STORAGE_KEY);
+}
+
 function readStoredUtmParams(): UtmMap {
   const raw = readStorage(UTM_STORAGE_KEY);
   if (!raw) return {};
@@ -141,6 +203,8 @@ export function persistTrackingParams(): void {
   if (typeof window === 'undefined') return;
 
   getStoredFbclid();
+  getStoredFbp();
+  getStoredFbc();
 
   const merged: UtmMap = readStoredUtmParams();
 
@@ -164,6 +228,47 @@ export function persistTrackingParams(): void {
 export function getForwardedUtmParams(): UtmMap {
   persistTrackingParams();
   return readStoredUtmParams();
+}
+
+function sendTelemetryToHub(
+  eventName: string,
+  extra: Record<string, unknown> = {},
+): void {
+  if (typeof window === 'undefined') return;
+
+  try {
+    const utmParams = getForwardedUtmParams();
+    const fbclid = getStoredFbclid();
+    const fbp = getStoredFbp();
+    const fbc = getStoredFbc();
+
+    const payload = JSON.stringify({
+      event: eventName,
+      event_name: eventName,
+      ts: new Date().toISOString(),
+      page_url: window.location.href,
+      referrer: document.referrer || '',
+      fbclid: fbclid || '',
+      fbp: fbp || '',
+      fbc: fbc || '',
+      ...utmParams,
+      ...extra,
+    });
+
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([payload], { type: 'application/json' });
+      navigator.sendBeacon(HUB_EVENTS_URL, blob);
+    } else {
+      fetch(HUB_EVENTS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  } catch {
+    // Ignore telemetry errors
+  }
 }
 
 function resolveLangParam(locale?: Locale): 'kz' | 'ru' {
@@ -205,9 +310,12 @@ export function buildMobzioUrl(locale?: Locale): string {
     const url = new URL(MOBZIO_URL);
 
     const fbclid = getStoredFbclid();
-    if (fbclid) {
-      url.searchParams.set('fbclid', fbclid);
-    }
+    const fbp = getStoredFbp();
+    const fbc = getStoredFbc();
+
+    if (fbclid) url.searchParams.set('fbclid', fbclid);
+    if (fbp) url.searchParams.set('fbp', fbp);
+    if (fbc) url.searchParams.set('fbc', fbc);
 
     const utmParams: UtmMap = { ...getForwardedUtmParams() };
 
@@ -238,11 +346,11 @@ export function buildMobzioUrl(locale?: Locale): string {
 
 export function trackInitiateCheckout(locale?: Locale): void {
   try {
-    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
-      const utmParams = getForwardedUtmParams();
-      const langValue = resolveLangParam(locale);
-      const eventId = `ic_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const utmParams = getForwardedUtmParams();
+    const langValue = resolveLangParam(locale);
+    const eventId = `ic_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
+    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       window.fbq(
         'track',
         'InitiateCheckout',
@@ -255,6 +363,11 @@ export function trackInitiateCheckout(locale?: Locale): void {
         { eventID: eventId },
       );
     }
+
+    sendTelemetryToHub('InitiateCheckout', {
+      event_id: eventId,
+      lang: langValue,
+    });
   } catch {
     // Ignore tracking errors in restricted contexts
   }
@@ -271,6 +384,11 @@ export function handleMobzioClick(
   }
 
   trackInitiateCheckout(locale);
+
+  sendTelemetryToHub('mobzio_click', {
+    target_url: targetUrl,
+    lang: resolveLangParam(locale),
+  });
 
   if (
     event &&

@@ -3,6 +3,7 @@ import { KASPI_URL, Locale } from '../data/content';
 
 export const MOBZIO_URL = KASPI_URL;
 const HUB_EVENTS_URL = 'https://topmarket8-tracking-hub.pages.dev/api/events';
+const DEFAULT_PRODUCT = 'serum';
 
 const FBCLID_STORAGE_KEY = 'topmarket8_fbclid';
 const LEGACY_FBCLID_STORAGE_KEY = 'tm8_fbclid';
@@ -245,6 +246,7 @@ function sendTelemetryToHub(
     const payload = JSON.stringify({
       event: eventName,
       event_name: eventName,
+      product: DEFAULT_PRODUCT,
       ts: new Date().toISOString(),
       page_url: window.location.href,
       referrer: document.referrer || '',
@@ -344,10 +346,14 @@ export function buildMobzioUrl(locale?: Locale): string {
   }
 }
 
-export function trackInitiateCheckout(locale?: Locale): void {
+export function trackInitiateCheckout(
+  locale?: Locale,
+  product: string = DEFAULT_PRODUCT,
+): void {
   try {
     const utmParams = getForwardedUtmParams();
     const langValue = resolveLangParam(locale);
+    const resolvedProduct = product.trim() || DEFAULT_PRODUCT;
     const eventId = `ic_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
@@ -357,6 +363,7 @@ export function trackInitiateCheckout(locale?: Locale): void {
         {
           content_category: 'kaspi_deeplink',
           content_name: utmParams.utm_campaign || 'topmarket8_landing',
+          content_ids: [resolvedProduct],
           currency: 'KZT',
           lang: langValue,
         },
@@ -366,6 +373,7 @@ export function trackInitiateCheckout(locale?: Locale): void {
 
     sendTelemetryToHub('InitiateCheckout', {
       event_id: eventId,
+      product: resolvedProduct,
       lang: langValue,
     });
   } catch {
@@ -376,16 +384,19 @@ export function trackInitiateCheckout(locale?: Locale): void {
 export function handleMobzioClick(
   event?: MouseEvent<HTMLAnchorElement>,
   locale?: Locale,
+  product: string = DEFAULT_PRODUCT,
 ): void {
   const targetUrl = buildMobzioUrl(locale);
+  const resolvedProduct = product.trim() || DEFAULT_PRODUCT;
 
   if (event?.currentTarget) {
     event.currentTarget.href = targetUrl;
   }
 
-  trackInitiateCheckout(locale);
+  trackInitiateCheckout(locale, resolvedProduct);
 
   sendTelemetryToHub('mobzio_click', {
+    product: resolvedProduct,
     target_url: targetUrl,
     lang: resolveLangParam(locale),
   });
